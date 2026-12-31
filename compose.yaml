@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16
+    container_name: healthcare_db
+    environment:
+      POSTGRES_USER: healthcare
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: healthcare
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./data/processed:/data:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U healthcare -d healthcare"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  etl:
+    profiles: ["pipeline"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: healthcare
+      PGUSER: healthcare
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DATA_ROOT: /data
+    volumes:
+      - ./data/raw:/data/raw:ro
+      - ./data/processed:/data/processed
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

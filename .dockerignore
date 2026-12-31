@@ -1,0 +1,10 @@
+# Only files required by the ETL image enter the build context.
+**
+!Dockerfile
+!requirements-etl.txt
+!pipeline/
+!pipeline/*.py
+!sql/
+!sql/*.sql
+!tests/
+!tests/*.py
